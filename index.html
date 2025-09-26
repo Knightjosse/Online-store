@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SimpleShop — HTML & CSS Store</title>
+  <style>
+    :root{
+      --accent:#0ea5a4;
+      --muted:#6b7280;
+      --bg:#f8fafc;
+      --card:#ffffff;
+      --glass: rgba(255,255,255,0.6);
+      --maxw:1100px;
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,'Helvetica Neue',Arial;line-height:1.4;margin:0;background:linear-gradient(180deg,#eef2ff 0%, var(--bg) 100%);color:#111}
+    .container{max-width:var(--maxw);margin:28px auto;padding:20px}
+
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px}
+    h1{margin:0;font-size:20px}
+    .search{flex:1;max-width:520px}
+    .search input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #e6e9ee;background:transparent}
+
+    /* store layout */
+    .store{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
+    @media (max-width:980px){.store{grid-template-columns:1fr}}
+
+    /* products */
+    .products{background:transparent;padding:10px}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    @media (max-width:980px){.grid{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:560px){.grid{grid-template-columns:1fr}}
+
+    .card{background:var(--card);border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(16,24,40,0.06);display:flex;flex-direction:column;gap:10px}
+    .thumb{height:160px;border-radius:10px;display:grid;place-items:center;font-weight:700;color:#fff}
+    .meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .title{font-weight:600}
+    .price{font-weight:700}
+    .desc{color:var(--muted);font-size:13px}
+    .actions{display:flex;gap:8px}
+
+    /* visually-hidden checkbox inputs used for the CSS-only cart */
+    .cart-toggle{position:absolute;clip:rect(0 0 0 0);clip-path:inset(50%);height:1px;width:1px;overflow:hidden;border:0;padding:0;margin:-1px}
+
+    .btn{padding:8px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+    .btn-add{background:linear-gradient(90deg,var(--accent),#7c3aed);color:#fff}
+    .btn-view{background:transparent;border:1px solid #e6e9ee}
+
+    /* product detail modal using :target */
+    .modal{position:fixed;inset:0;display:none;place-items:center;padding:24px}
+    .modal:target{display:grid}
+    .modal-card{width:min(720px,96%);background:var(--card);border-radius:12px;padding:18px;box-shadow:0 20px 50px rgba(2,6,23,0.2)}
+    .modal-close{float:right;text-decoration:none;color:var(--muted);font-weight:700}
+
+    /* cart sidebar */
+    .cart{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 8px 20px rgba(2,6,23,0.06);position:sticky;top:20px;height:fit-content}
+    .cart h3{margin:0 0 10px 0}
+    .cart-empty{color:var(--muted);font-size:14px}
+    .cart-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+    .cart-item{display:none;background:linear-gradient(180deg,rgba(250,250,250,0.6),transparent);padding:8px;border-radius:10px}
+    .cart-item .row{display:flex;gap:8px;align-items:center}
+    .cart-item .name{font-weight:600}
+    .cart-item .small{font-size:13px;color:var(--muted)}
+
+    /* show cart item when corresponding checkbox is checked (inputs are before .store in DOM) */
+    #p1:checked ~ .store .cart .cart-item.p1,
+    #p2:checked ~ .store .cart .cart-item.p2,
+    #p3:checked ~ .store .cart .cart-item.p3,
+    #p4:checked ~ .store .cart .cart-item.p4,
+    #p5:checked ~ .store .cart .cart-item.p5,
+    #p6:checked ~ .store .cart .cart-item.p6{
+      display:block
+    }
+
+    .cart-footer{margin-top:12px;border-top:1px dashed #eee;padding-top:12px;display:flex;flex-direction:column;gap:8px}
+    .checkout{background:linear-gradient(90deg,var(--accent),#7c3aed);color:#fff;padding:10px;border-radius:10px;text-decoration:none;text-align:center;font-weight:700}
+    .remove{background:transparent;border-radius:8px;padding:6px 8px;border:1px dashed #e6e9ee;font-weight:600}
+
+    footer{margin-top:28px;text-align:center;color:var(--muted);font-size:13px}
+
+    /* small helpers */
+    .price-bubble{background:#0f172a;color:#fff;padding:6px 10px;border-radius:999px;font-weight:700}
+    .badge{background:#fef3c7;color:#92400e;padding:4px 8px;border-radius:999px;font-weight:700;font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Hidden checkboxes (must appear BEFORE .store for CSS sibling selectors) -->
+    <input id="p1" class="cart-toggle" type="checkbox" />
+    <input id="p2" class="cart-toggle" type="checkbox" />
+    <input id="p3" class="cart-toggle" type="checkbox" />
+    <input id="p4" class="cart-toggle" type="checkbox" />
+    <input id="p5" class="cart-toggle" type="checkbox" />
+    <input id="p6" class="cart-toggle" type="checkbox" />
+
+    <header>
+      <div class="brand">
+        <div class="logo">SS</div>
+        <div>
+          <h1>SimpleShop</h1>
+          <div style="color:var(--muted);font-size:13px">HTML & CSS-only demo store</div>
+        </div>
+      </div>
+
+      <div class="search">
+        <input placeholder="Search products (UI-only)" />
+      </div>
+
+      <nav style="display:flex;gap:10px">
+        <a class="btn btn-view" href="#cart">Cart</a>
+        <a class="btn" href="#about">About</a>
+      </nav>
+    </header>
+
+    <div class="store">
+
+      <main class="products">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0">Featured Products</h2>
+          <div style="color:var(--muted);font-size:13px">6 items</div>
+        </div>
+
+        <div class="grid">
+
+          <!-- Product 1 -->
+          <article class="card">
+            <div class="thumb" style="background:linear-gradient(135deg,#7c3aed,#06b6d4)">Classic Hoodie</div>
+            <div class="meta"><div class="title">Classic Hoodie</div><div class="price">$39</div></div>
+            <div class="desc">Comfy cotton hoodie — available in multiple sizes.</div>
+            <div class="actions">
+              <label for="p1" class="btn btn-add">Add to cart</label>
+              <a class="btn btn-view" href="#product-1">View</a>
+            </div>
+          </article>
+
+          <!-- Product 2 -->
+          <article class="card">
+            <div class="thumb" style="background:linear-gradient(135deg,#ef4444,#fb923c)">Denim Jacket</div>
+            <div class="meta"><div class="title">Denim Jacket</div><div class="price">$69</div></div>
+            <div class="desc">Lightweight jacket with modern cut.</div>
+            <div class="actions">
+              <label for="p2" class="btn btn-add">Add to cart</label>
+              <a class="btn btn-view" href="#product-2">View</a>
+            </div>
+          </article>
+
+          <!-- Product 3 -->
+          <article class="card">
+            <div class="thumb" style="background:linear-gradient(135deg,#10b981,#059669)">Sneakers</div>
+            <div class="meta"><div class="title">Everyday Sneakers</div><div class="price">$49</div></div>
+            <div class="desc">Casual sneakers made for all-day comfort.</div>
+            <div class="actions">
+              <label for="p3" class="btn btn-add">Add to cart</label>
+              <a class="btn btn-view" href="#product-3">View</a>
+            </div>
+          </article>
+
+          <!-- Product 4 -->
+          <article class="card">
+            <div class="thumb" style="background:linear-gradient(135deg,#0ea5a4,#0284c7)">Beanie Cap</div>
+            <div class="meta"><div class="title">Warm Beanie</div><div class="price">$15</div></div>
+            <div class="desc">Soft knit beanie for chilly days.</div>
+            <div class="actions">
+              <label for="p4" class="btn btn-add">Add to cart</label>
+              <a class="btn btn-view" href="#product-4">View</a>
+            </div>
+          </article>
+
+          <!-- Product 5 -->
+          <article class="card">
+            <div class="thumb" style="background:linear-gradient(135deg,#f97316,#ef4444)">Leather Belt</div>
+            <div class="meta"><div class="title">Leather Belt</div><div class="price">$24</div></div>
+            <div class="desc">Durable leather belt with classic buckle.</div>
+            <div class="actions">
+              <label for="p5" class="btn btn-add">Add to cart</label>
+              <a class="btn btn-view" href="#product-5">View</a>
+            </div>
+          </article>
+
+          <!-- Product 6 -->
+          <article class="card">
+            <div class="thumb" style="background:linear-gradient(135deg,#60a5fa,#3b82f6)">Sunglasses</div>
+            <div class="meta"><div class="title">Aviator Shades</div><div class="price">$29</div></div>
+            <div class="desc">UV400 protection with a timeless look.</div>
+            <div class="actions">
+              <label for="p6" class="btn btn-add">Add to cart</label>
+              <a class="btn btn-view" href="#product-6">View</a>
+            </div>
+          </article>
+
+        </div>
+
+        <section style="margin-top:18px" id="about">
+          <h3>About this demo</h3>
+          <p style="color:var(--muted);margin:6px 0">This is a single-file store built using only HTML and CSS. The "Add to cart" buttons toggle hidden checkboxes — the cart on the right shows items based on those checkboxes (pure CSS trickery). There's no real payments or persistence without JavaScript/backend.</p>
+        </section>
+
+      </main>
+
+      <aside class="cart" id="cart">
+        <h3>Your Cart</h3>
+        <div class="cart-list">
+
+          <div class="cart-item p1">
+            <div class="row"><div class="name">Classic Hoodie</div><div style="margin-left:auto" class="price-bubble">$39</div></div>
+            <div class="small">Qty: 1</div>
+            <label for="p1" class="remove" style="margin-top:8px;display:inline-block">Remove</label>
+          </div>
+
+          <div class="cart-item p2">
+            <div class="row"><div class="name">Denim Jacket</div><div style="margin-left:auto" class="price-bubble">$69</div></div>
+            <div class="small">Qty: 1</div>
+            <label for="p2" class="remove" style="margin-top:8px;display:inline-block">Remove</label>
+          </div>
+
+          <div class="cart-item p3">
+            <div class="row"><div class="name">Everyday Sneakers</div><div style="margin-left:auto" class="price-bubble">$49</div></div>
+            <div class="small">Qty: 1</div>
+            <label for="p3" class="remove" style="margin-top:8px;display:inline-block">Remove</label>
+          </div>
+
+          <div class="cart-item p4">
+            <div class="row"><div class="name">Warm Beanie</div><div style="margin-left:auto" class="price-bubble">$15</div></div>
+            <div class="small">Qty: 1</div>
+            <label for="p4" class="remove" style="margin-top:8px;display:inline-block">Remove</label>
+          </div>
+
+          <div class="cart-item p5">
+            <div class="row"><div class="name">Leather Belt</div><div style="margin-left:auto" class="price-bubble">$24</div></div>
+            <div class="small">Qty: 1</div>
+            <label for="p5" class="remove" style="margin-top:8px;display:inline-block">Remove</label>
+          </div>
+
+          <div class="cart-item p6">
+            <div class="row"><div class="name">Aviator Shades</div><div style="margin-left:auto" class="price-bubble">$29</div></div>
+            <div class="small">Qty: 1</div>
+            <label for="p6" class="remove" style="margin-top:8px;display:inline-block">Remove</label>
+          </div>
+
+        </div>
+
+        <div class="cart-footer">
+          <div style="display:flex;justify-content:space-between;align-items:center"><div style="color:var(--muted)">Subtotal</div><div style="font-weight:800">—</div></div>
+          <a class="checkout" href="#">Proceed to Checkout (demo)</a>
+          <div style="color:var(--muted);font-size:13px">No real payment processing in this demo.</div>
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- product detail modals (anchor-target) -->
+    <div id="product-1" class="modal">
+      <div class="modal-card">
+        <a class="modal-close" href="#">✕</a>
+        <h2>Classic Hoodie — $39</h2>
+        <p style="color:var(--muted)">A comfortable, mid-weight hoodie in cotton blend. Perfect for everyday wear.</p>
+      </div>
+    </div>
+
+    <div id="product-2" class="modal">
+      <div class="modal-card">
+        <a class="modal-close" href="#">✕</a>
+        <h2>Denim Jacket — $69</h2>
+        <p style="color:var(--muted)">A crisp denim jacket with tailored lines and reinforced stitching.</p>
+      </div>
+    </div>
+
+    <div id="product-3" class="modal">
+      <div class="modal-card">
+        <a class="modal-close" href="#">✕</a>
+        <h2>Everyday Sneakers — $49</h2>
+        <p style="color:var(--muted)">Lightweight sneakers built for comfort and style.</p>
+      </div>
+    </div>
+
+    <div id="product-4" class="modal">
+      <div class="modal-card">
+        <a class="modal-close" href="#">✕</a>
+        <h2>Warm Beanie — $15</h2>
+        <p style="color:var(--muted)">Cozy knit beanie for the colder months.</p>
+      </div>
+    </div>
+
+    <div id="product-5" class="modal">
+      <div class="modal-card">
+        <a class="modal-close" href="#">✕</a>
+        <h2>Leather Belt — $24</h2>
+        <p style="color:var(--muted)">Classic leather belt with solid brass buckle.</p>
+      </div>
+    </div>
+
+    <div id="product-6" class="modal">
+      <div class="modal-card">
+        <a class="modal-close" href="#">✕</a>
+        <h2>Aviator Shades — $29</h2>
+        <p style="color:var(--muted)">Timeless aviator sunglasses with UV protection.</p>
+      </div>
+    </div>
+
+    <footer>
+      Built with ❤️ using only HTML & CSS — open this file in your browser to try the demo.
+    </footer>
+  </div>
+</body>
+</html>
